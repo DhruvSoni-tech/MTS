@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MTS Jewelry | Luxury Collection</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            --gold: #d4af37;
+            --dark-bg: #1a1a1a;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+
+        body {
+            background: linear-gradient(45deg, #0f0c29, #302b63, #24243e);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- 3D & GLASSMORPHISM UTILS --- */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            box-shadow: var(--glass-shadow);
+        }
+
+        /* --- NAVIGATION --- */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 50px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo { font-size: 2rem; font-weight: bold; color: var(--gold); letter-spacing: 2px; }
+        
+        .nav-links button {
+            background: none;
+            border: none;
+            color: white;
+            margin-left: 20px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.3s;
+        }
+
+        .nav-links button:hover { color: var(--gold); }
+        .icon-btn { position: relative; }
+        .badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--gold);
+            color: black;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 50%;
+        }
+
+        /* --- SECTIONS --- */
+        .section { display: none; padding: 100px 50px; animation: fadeIn 0.5s; }
+        .section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- PRODUCT GRID & 3D CARD --- */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 30px;
+        }
+
+        .card-container {
+            perspective: 1000px; /* Essential for 3D effect */
+        }
+
+        .product-card {
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.5s ease;
+            transform-style: preserve-3d;
+        }
+
+        /* The 3D Hover Effect */
+        .card-container:hover .product-card {
+            transform: rotateY(10deg) rotateX(5deg) scale(1.05);
+            border-color: var(--gold);
+        }
+
+        .product-img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            background: rgba(0,0,0,0.3); /* Placeholder if image fails */
+        }
+
+        .price { color: var(--gold); font-size: 1.2rem; margin: 10px 0; font-weight: bold; }
+
+        .btn {
+            background: var(--gold);
+            color: black;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        .btn:hover { background: white; }
+        .btn-danger { background: #ff4444; color: white; }
+
+        /* --- AUTH & FORMS --- */
+        .auth-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 200;
+        }
+        
+        .form-box {
+            width: 350px;
+            padding: 40px;
+            text-align: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            border-radius: 5px;
+        }
+
+        /* --- ADMIN PANEL SPECIFIC --- */
+        .admin-controls { margin-bottom: 30px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; }
+        
+        /* --- PROFILE --- */
+        .profile-info p { margin: 10px 0; font-size: 1.1rem; }
+        .edit-mode input { border: 1px solid var(--gold); }
+
+    </style>
+</head>
+<body>
+
+    <div id="authScreen" class="auth-overlay glass">
+        <div class="form-box glass">
+            <h2 id="authTitle" style="margin-bottom:20px; color:var(--gold);">MTS Login</h2>
+            <input type="text" id="username" placeholder="Username">
+            <input type="password" id="password" placeholder="Password">
+            <button class="btn" onclick="handleAuth()">Enter</button>
+            <p style="margin-top:15px; font-size:0.8rem; cursor:pointer;" onclick="toggleAuthMode()">
+                <span id="authToggleText">New user? Create account</span>
+            </p>
+        </div>
+    </div>
+
+    <div id="mainApp" style="display:none;">
+        
+        <nav class="glass">
+            <div class="logo">MTS <i class="fa-regular fa-gem"></i></div>
+            <div class="nav-links">
+                <button onclick="showSection('home')">Home</button>
+                <button onclick="showSection('about')">About Us</button>
+                <button onclick="showSection('connect')">Connect</button>
+                <button id="adminLink" onclick="showSection('admin')" style="display:none; color:#ff4444;">Admin Panel</button>
+                <button class="icon-btn" onclick="showSection('cart')">
+                    <i class="fa-solid fa-cart-shopping"></i>
+                    <span id="cartCount" class="badge">0</span>
+                </button>
+                <button class="icon-btn" onclick="showSection('profile')">
+                    <i class="fa-solid fa-user"></i>
+                </button>
+            </div>
+        </nav>
+
+        <div id="home" class="section active">
+            <h1 style="text-align:center; margin-bottom:40px; font-size:3rem;">Exclusive Collection</h1>
+            
+            <div style="text-align:center; margin-bottom:30px;">
+                <input type="text" id="searchBar" onkeyup="renderProducts()" placeholder="Search jewelry..." style="width:50%; padding:15px;">
+            </div>
+
+            <div class="grid" id="productGrid">
+                </div>
+        </div>
+
+        <div id="admin" class="section">
+            <h1 style="color:var(--gold);">Admin Dashboard</h1>
+            <div class="glass admin-controls" style="padding:20px; margin-top:20px;">
+                <h3>Add New Product</h3>
+                <input type="text" id="newProdName" placeholder="Product Name">
+                <input type="number" id="newProdPrice" placeholder="Price (₹)">
+                <input type="text" id="newProdImg" placeholder="Image URL (use web link)">
+                <button class="btn" onclick="adminAddProduct()">Add to Inventory</button>
+            </div>
+            <h3>Current Inventory</h3>
+            <div class="grid" id="adminGrid"></div>
+        </div>
+
+        <div id="profile" class="section">
+            <h1 style="color:var(--gold);">My Profile</h1>
+            <div class="glass" style="padding:30px; max-width:500px; margin:20px auto;">
+                <div id="profileView" class="profile-info">
+                    <p><strong>Username:</strong> <span id="pUser"></span></p>
+                    <p><strong>Phone:</strong> <span id="pPhone">Not Set</span></p>
+                    <p><strong>Address:</strong> <span id="pAddress">Not Set</span></p>
+                    <button class="btn" onclick="toggleEditProfile()">Edit Profile</button>
+                    <button class="btn btn-danger" onclick="logout()">Logout</button>
+                </div>
+
+                <div id="profileEdit" style="display:none;">
+                    <input type="text" id="editPhone" placeholder="Phone Number">
+                    <input type="text" id="editAddress" placeholder="Shipping Address">
+                    <input type="password" id="editPass" placeholder="New Password (Optional)">
+                    <button class="btn" onclick="saveProfile()">Save Changes</button>
+                    <button class="btn btn-danger" onclick="toggleEditProfile()">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="cart" class="section">
+            <h1>Your Cart</h1>
+            <div class="glass" style="padding:20px; margin-top:20px;">
+                <div id="cartItems"></div>
+                <hr style="margin:20px 0; border-color:var(--glass-border);">
+                <h3>Total: ₹<span id="cartTotal">0</span></h3>
+                <button class="btn" style="margin-top:20px; width:100%;">Checkout</button>
+            </div>
+        </div>
+
+        <div id="about" class="section"><h1>About MTS Jewelry</h1><p>We craft the finest 3D jewelry.</p></div>
+        <div id="connect" class="section"><h1>Connect Us</h1><p>Email: support@mts.com</p></div>
+
+    </div>
+
+    <script>
+        // --- DATA SIMULATION ---
+        let products = [
+            { id: 1, name: "Golden Ruby Ring", price: 15000, img: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=500" },
+            { id: 2, name: "Diamond Necklace", price: 45000, img: "https://images.unsplash.com/photo-1599643478518-17488fbbcd75?auto=format&fit=crop&w=500" },
+            { id: 3, name: "Sapphire Earrings", price: 12000, img: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=500" }
+        ];
+        
+        let cart = [];
+        let currentUser = null;
+        let isSignup = false;
+
+        // --- AUTH FUNCTIONS ---
+        function toggleAuthMode() {
+            isSignup = !isSignup;
+            document.getElementById('authTitle').innerText = isSignup ? "MTS Signup" : "MTS Login";
+            document.getElementById('authToggleText').innerText = isSignup ? "Have account? Login" : "New user? Create account";
+        }
+
+        function handleAuth() {
+            const userIn = document.getElementById('username').value;
+            if(!userIn) return alert("Please enter username");
+
+            // Simple login logic
+            currentUser = { 
+                name: userIn, 
+                phone: localStorage.getItem(userIn + '_phone') || "Not Set",
+                address: localStorage.getItem(userIn + '_address') || "Not Set"
+            };
+
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            document.getElementById('pUser').innerText = currentUser.name;
+            updateProfileUI();
+
+            // Check if Admin
+            if(userIn.toLowerCase() === 'admin') {
+                document.getElementById('adminLink').style.display = 'inline-block';
+            }
+            
+            renderProducts();
+        }
+
+        function logout() {
+            location.reload(); // Simple reload to reset
+        }
+
+        // --- NAVIGATION ---
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'admin') renderAdmin();
+        }
+
+        // --- PRODUCTS & 3D CARDS ---
+        function renderProducts() {
+            const query = document.getElementById('searchBar').value.toLowerCase();
+            const container = document.getElementById('productGrid');
+            container.innerHTML = '';
+
+            products.forEach(p => {
+                if(p.name.toLowerCase().includes(query)) {
+                    container.innerHTML += `
+                        <div class="card-container">
+                            <div class="product-card glass">
+                                <img src="${p.img}" class="product-img">
+                                <h3>${p.name}</h3>
+                                <div class="price">₹${p.price}</div>
+                                <button class="btn" onclick="addToCart(${p.id})">Add to Cart</button>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        // --- CART SYSTEM ---
+        function addToCart(id) {
+            const prod = products.find(p => p.id === id);
+            cart.push(prod);
+            updateCart();
+            alert("Added to cart!");
+        }
+
+        function updateCart() {
+            document.getElementById('cartCount').innerText = cart.length;
+            const cartDiv = document.getElementById('cartItems');
+            cartDiv.innerHTML = '';
+            let total = 0;
+
+            cart.forEach((item, index) => {
+                total += item.price;
+                cartDiv.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; margin-bottom:10px; border-bottom:1px solid #444; padding-bottom:5px;">
+                        <span>${item.name}</span>
+                        <div>
+                            <span style="color:var(--gold);">₹${item.price}</span>
+                            <button class="btn-danger" style="padding:2px 5px; margin-left:10px;" onclick="removeFromCart(${index})">X</button>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('cartTotal').innerText = total;
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCart();
+        }
+
+        // --- ADMIN PANEL ---
+        function renderAdmin() {
+            const adminGrid = document.getElementById('adminGrid');
+            adminGrid.innerHTML = '';
+            products.forEach((p, index) => {
+                adminGrid.innerHTML += `
+                    <div class="product-card glass">
+                        <h4>${p.name}</h4>
+                        <p>₹${p.price}</p>
+                        <button class="btn btn-danger" onclick="adminRemove(${index})">Remove</button>
+                    </div>
+                `;
+            });
+        }
+
+        function adminAddProduct() {
+            const name = document.getElementById('newProdName').value;
+            const price = parseInt(document.getElementById('newProdPrice').value);
+            const img = document.getElementById('newProdImg').value || "https://via.placeholder.com/150";
+
+            if(name && price) {
+                products.push({ id: Date.now(), name, price, img });
+                alert("Product Added!");
+                renderAdmin();
+                renderProducts(); // Update home grid too
+            }
+        }
+
+        function adminRemove(index) {
+            if(confirm("Delete this product?")) {
+                products.splice(index, 1);
+                renderAdmin();
+                renderProducts();
+            }
+        }
+
+        // --- PROFILE SYSTEM ---
+        function updateProfileUI() {
+            document.getElementById('pPhone').innerText = currentUser.phone;
+            document.getElementById('pAddress').innerText = currentUser.address;
+        }
+
+        function toggleEditProfile() {
+            const view = document.getElementById('profileView');
+            const edit = document.getElementById('profileEdit');
+            if(view.style.display === 'none') {
+                view.style.display = 'block';
+                edit.style.display = 'none';
+            } else {
+                view.style.display = 'none';
+                edit.style.display = 'block';
+                // Pre-fill
+                document.getElementById('editPhone').value = currentUser.phone === "Not Set" ? "" : currentUser.phone;
+                document.getElementById('editAddress').value = currentUser.address === "Not Set" ? "" : currentUser.address;
+            }
+        }
+
+        function saveProfile() {
+            const newPhone = document.getElementById('editPhone').value;
+            const newAddr = document.getElementById('editAddress').value;
+            
+            currentUser.phone = newPhone;
+            currentUser.address = newAddr;
+            
+            // Save to browser memory (Simulated DB)
+            localStorage.setItem(currentUser.name + '_phone', newPhone);
+            localStorage.setItem(currentUser.name + '_address', newAddr);
+
+            updateProfileUI();
+            toggleEditProfile();
+        }
+    </script>
+</body>
+</html>
